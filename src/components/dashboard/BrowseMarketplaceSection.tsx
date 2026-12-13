@@ -14,7 +14,7 @@ export function BrowseMarketplaceSection() {
 
   return (
     <section className="space-y-4">
-      <SectionHeading index="03" title="Marketplace" note="Programs, gear and apparel are on the way" />
+      <SectionHeading index="04" title="Marketplace" note="Programs, gear and apparel are on the way" />
       <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-l border-border">
         {MARKETPLACE_TABS.map((tab) =>
           tab.live ? (

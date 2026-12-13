@@ -29,6 +29,13 @@
       "when": 1795626161271,
       "tag": "0003_scope_competition_read_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797190005990,
+      "tag": "0004_shop_sponsorship_requests_and_placements",
+      "breakpoints": true
     }
   ]
 }

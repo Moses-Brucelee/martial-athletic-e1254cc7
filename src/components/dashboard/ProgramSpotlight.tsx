@@ -22,7 +22,7 @@ export function ProgramSpotlight() {
   if (!isLoading && programs.length === 0) {
     return (
       <section className="space-y-4">
-        <SectionHeading index="02" title="Training programs" />
+        <SectionHeading index="01" title="Training programs" />
         <div className="border-l-2 border-primary bg-card/60 p-5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <p className="text-sm text-muted-foreground">
             No published programs yet. Build one and run it week by week.
@@ -37,7 +37,7 @@ export function ProgramSpotlight() {
 
   return (
     <CardRow
-      index="02"
+      index="01"
       title="Training programs"
       note="Structured blocks you can follow session by session"
       action={

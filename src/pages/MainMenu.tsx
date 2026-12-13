@@ -21,6 +21,7 @@ import type { LucideIcon } from "lucide-react";
 import { UpcomingCompetitionsSpotlight } from "@/components/dashboard/UpcomingCompetitionsSpotlight";
 import { BrowseMarketplaceSection } from "@/components/dashboard/BrowseMarketplaceSection";
 import { ProgramSpotlight } from "@/components/dashboard/ProgramSpotlight";
+import { FeaturedProductsSection } from "@/components/dashboard/FeaturedProductsSection";
 import { FeaturedCompetitionHero } from "@/components/dashboard/FeaturedCompetitionHero";
 import { DashboardRail } from "@/components/dashboard/DashboardRail";
 import { ProfileCompletionBanner } from "@/components/ProfileCompletionBanner";
@@ -263,8 +264,9 @@ export default function MainMenu() {
 
         {/* Rows */}
         <div className="space-y-10 sm:space-y-14">
-          <UpcomingCompetitionsSpotlight />
           <ProgramSpotlight />
+          <FeaturedProductsSection />
+          <UpcomingCompetitionsSpotlight />
           <BrowseMarketplaceSection />
         </div>
       </main>

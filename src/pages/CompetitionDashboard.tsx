@@ -10,6 +10,7 @@ import { CompetitionSettingsPanel } from "@/modules/tournaments/components/Compe
 
 import { CompetitionHeader } from "@/components/CompetitionHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollableTabBar } from "@/components/competition/ScrollableTabBar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, ArrowRight, Lock } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -74,8 +75,7 @@ function JudgesPanelLazy({ competitionId, canAdmin }: { competitionId: string; c
 }
 
 const OWNER_WORKFLOW: { value: CompetitionWorkflowSection; label: string }[] = [
-  { value: "overview", label: "Overview" },
-  { value: "progress", label: "Competition Progress" },
+  { value: "progress", label: "Progress" },
   { value: "workouts", label: "Workouts" },
   { value: "people", label: "People" },
   { value: "heats", label: "Heats" },
@@ -147,7 +147,7 @@ export default function CompetitionDashboard() {
 
   useEffect(() => {
     if (activeOwnerTab || workflowLoading) return;
-    const aliases: Record<string, CompetitionWorkflowSection> = { command: "progress", setup: "overview", scores: "scoring" };
+    const aliases: Record<string, CompetitionWorkflowSection> = { command: "progress", setup: "progress", overview: "progress", scores: "scoring" };
     const requested = tabFromUrl ? aliases[tabFromUrl] ?? tabFromUrl : null;
     const validRequested = OWNER_WORKFLOW.some((item) => item.value === requested) ? requested as CompetitionWorkflowSection : null;
     setActiveOwnerTab(validRequested ?? recommendation.section);
@@ -227,15 +227,14 @@ export default function CompetitionDashboard() {
 
   const renderOwnerTabs = () => (
     <Tabs value={activeOwnerTab ?? recommendation.section} onValueChange={(value) => setActiveOwnerTab(value as CompetitionWorkflowSection)} className="w-full">
-      <div className="relative mb-6">
-        <div ref={ownerNavRef} className="overflow-x-auto scrollbar-hide -mx-4 px-4">
-          <TabsList className="inline-grid min-w-max w-full grid-cols-7 gap-1 h-auto p-1.5">
+      <ScrollableTabBar navRef={ownerNavRef} className="mb-6">
+          <TabsList className="inline-flex min-w-max md:min-w-0 md:w-full md:grid md:grid-cols-6 gap-1 h-auto p-1.5">
             {OWNER_WORKFLOW.map((item) => (
               <TabsTrigger
                 key={item.value}
                 value={item.value}
                 data-value={item.value}
-                className="relative min-w-[118px] min-h-[48px] px-4 text-sm font-semibold data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                className="relative shrink-0 min-w-[112px] min-h-[48px] px-4 text-sm font-semibold data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
               >
                 {item.label}
                 {recommendation.section === item.value && activeOwnerTab !== item.value && (
@@ -244,10 +243,13 @@ export default function CompetitionDashboard() {
               </TabsTrigger>
             ))}
           </TabsList>
-        </div>
-      </div>
+      </ScrollableTabBar>
 
-      <TabsContent value="overview">
+      <TabsContent value="progress">
+        <div className="space-y-8">
+          <CommandCenter competitionId={id!} />
+          <section aria-labelledby="competition-setup-heading" className="space-y-4">
+            <h3 id="competition-setup-heading" className="text-lg font-bold text-foreground uppercase">Competition setup</h3>
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {competition && (
@@ -282,9 +284,9 @@ export default function CompetitionDashboard() {
           </div>}
         </div>
         </div>
+          </section>
+        </div>
       </TabsContent>
-
-      <TabsContent value="progress"><CommandCenter competitionId={id!} /></TabsContent>
 
       <TabsContent value="workouts">
         {isQuickMode

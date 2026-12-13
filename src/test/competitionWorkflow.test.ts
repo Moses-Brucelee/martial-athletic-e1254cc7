@@ -21,7 +21,7 @@ describe("getCompetitionWorkflowRecommendation", () => {
   });
 
   it("offers publishing when draft setup is ready", () => {
-    expect(getCompetitionWorkflowRecommendation(context)).toMatchObject({ section: "overview", action: "publish" });
+    expect(getCompetitionWorkflowRecommendation(context)).toMatchObject({ section: "progress", action: "publish" });
   });
 
   it("guides a published competition without heats to heats", () => {

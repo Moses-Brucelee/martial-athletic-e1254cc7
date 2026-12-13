@@ -21,7 +21,7 @@ export function UpcomingCompetitionsSpotlight() {
   if (!isLoading && items.length === 0) return null;
 
   return (
-    <CardRow index="01" title="On the calendar" note="Events open for entry or already running">
+    <CardRow index="03" title="On the calendar" note="Events open for entry or already running">
       {isLoading
         ? [1, 2, 3, 4].map((i) => (
             <Skeleton

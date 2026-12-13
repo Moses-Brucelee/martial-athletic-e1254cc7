@@ -2,7 +2,6 @@ import type { CompetitionStatus } from "@/modules/tournaments/stateMachine";
 
 export type CompetitionWorkflowSection =
   | "progress"
-  | "overview"
   | "workouts"
   | "people"
   | "heats"
@@ -45,16 +44,16 @@ export function getCompetitionWorkflowRecommendation(
   if (status === "published") {
     return heatCount === 0
       ? { section: "heats", label: "Next: Configure Heats", actionLabel: "Manage Heats", action: "navigate" }
-      : { section: "overview", label: "Competition Published", actionLabel: "View Overview", action: "navigate" };
+      : { section: "progress", label: "Competition Published", actionLabel: "View Progress", action: "navigate" };
   }
 
   if (context.divisionCount === 0) {
-    return { section: "overview", label: "Next: Configure Divisions", actionLabel: "Configure Divisions", action: "navigate" };
+    return { section: "progress", label: "Next: Configure Divisions", actionLabel: "Configure Divisions", action: "navigate" };
   }
 
   if (workoutCount === 0) {
     return { section: "workouts", label: "Next: Create Workouts", actionLabel: "Create Workouts", action: "navigate" };
   }
   // Participants, teams, judges and heats come after publishing — never block it.
-  return { section: "overview", label: "Competition Ready", actionLabel: "Publish Competition", action: "publish" };
+  return { section: "progress", label: "Competition Ready", actionLabel: "Publish Competition", action: "publish" };
 }

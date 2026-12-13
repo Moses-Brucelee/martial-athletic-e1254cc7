@@ -33,7 +33,7 @@ describe("workout tiebreaker persistence", () => {
 });
 describe("setup guidance", () => {
   it("guides new competitions to divisions before workouts", () => {
-    expect(getCompetitionWorkflowRecommendation({ status: "draft", divisionCount: 0, workoutCount: 0, eligibleEntrantCount: 0, heatCount: 0, completedScoreCount: 0 })).toMatchObject({ section: "overview", actionLabel: "Configure Divisions", action: "navigate" });
+    expect(getCompetitionWorkflowRecommendation({ status: "draft", divisionCount: 0, workoutCount: 0, eligibleEntrantCount: 0, heatCount: 0, completedScoreCount: 0 })).toMatchObject({ section: "progress", actionLabel: "Configure Divisions", action: "navigate" });
   });
   it("moves to workouts once divisions exist", () => {
     expect(getCompetitionWorkflowRecommendation({ status: "draft", divisionCount: 1, workoutCount: 0, eligibleEntrantCount: 0, heatCount: 0, completedScoreCount: 0 }).section).toBe("workouts");

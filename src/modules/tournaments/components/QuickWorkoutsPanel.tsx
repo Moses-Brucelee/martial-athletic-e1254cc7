@@ -99,6 +99,11 @@ function getScoringConfig(value: string) {
   return SCORING_TYPES.find((s) => s.value === value) || SCORING_TYPES[4];
 }
 
+/** AMRAP already scores reps, so "Max Reps" stays only for workouts already saved with it. */
+function selectableScoringTypes(current?: string) {
+  return SCORING_TYPES.filter((s) => s.value !== "max_reps" || current === "max_reps");
+}
+
 function measurementTypeFromScoring(scoring: string): string {
   if (scoring === "time") return "time";
   if (scoring === "load") return "weight";
@@ -629,7 +634,7 @@ export function QuickWorkoutsPanel({ competitionId, isOwner, scoringMode = "poin
                           {/* Scoring type quick switch */}
                           {isAutoMode && (
                             <div className="flex gap-0.5 mr-2">
-                              {SCORING_TYPES.map((st) => {
+                              {selectableScoringTypes(wScoringType).map((st) => {
                                 const active = wScoringType === st.value;
                                 const StIcon = st.icon;
                                 return (
@@ -692,7 +697,7 @@ export function QuickWorkoutsPanel({ competitionId, isOwner, scoringMode = "poin
                   {/* Scoring type tabs for this tile */}
                   {isAutoMode && (
                     <div className="flex bg-muted/20 border-b border-border/50">
-                      {SCORING_TYPES.map((st) => {
+                      {selectableScoringTypes(draft.scoringType).map((st) => {
                         const active = draft.scoringType === st.value;
                         const StIcon = st.icon;
                         return (
@@ -877,7 +882,7 @@ export function QuickWorkoutsPanel({ competitionId, isOwner, scoringMode = "poin
               <div className="space-y-2">
                 <Label className="text-xs uppercase tracking-wider text-muted-foreground">Scoring type</Label>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  {SCORING_TYPES.map((st) => {
+                  {selectableScoringTypes(editScoring).map((st) => {
                     const StIcon = st.icon;
                     const active = editScoring === st.value;
                     return (

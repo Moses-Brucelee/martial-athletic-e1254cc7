@@ -15,18 +15,23 @@ import { ImagePlus, Loader2, Plus, Store, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { validateImageType } from "@/lib/validation";
 import { resizeImage } from "@/lib/imageResize";
+import { SA_CITIES, missingSponsorFields, normaliseCity } from "@/lib/sponsorship";
+import { ShopSponsorshipInbox, ShopPromotionsPanel } from "@/components/shop/ShopOwnerPanels";
 
 const CATEGORIES = ["Apparel", "Gear & Protection", "Nutrition & Supplements", "Recovery", "Footwear", "Accessories", "Services"];
 const MAX_PRODUCTS = 4;
 
-type Product = { title: string; price: string; url: string; image_url: string };
+type Product = { title: string; price: string; url: string; image_url: string; description?: string };
 
 const urlOrEmpty = z.string().trim().max(300).refine((v) => !v || /^https?:\/\/\S+\.\S+/.test(v), "Use a full link starting with https://");
 const shopSchema = z.object({
   shop_name: z.string().trim().min(2, "Shop name needs at least 2 characters").max(80),
   website_url: urlOrEmpty,
   bio: z.string().max(600),
-  products: z.array(z.object({ title: z.string().trim().min(1, "Each product needs a name").max(80), price: z.string().max(20), url: urlOrEmpty, image_url: z.string() })).max(MAX_PRODUCTS),
+  products: z.array(z.object({ title: z.string().trim().min(1, "Each product needs a name").max(80), price: z.string().max(20), url: urlOrEmpty, image_url: z.string(), description: z.string().max(160).optional() })).max(MAX_PRODUCTS),
+  city: z.string().trim().max(60),
+  contact_email: z.string().trim().max(120).refine((v) => !v || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), "Enter a valid contact email"),
+  contact_phone: z.string().trim().max(30).refine((v) => !v || /^[+\d][\d\s()-]{5,}$/.test(v), "Enter a valid phone number"),
 });
 
 export default function ShopProfileEditor() {
@@ -43,6 +48,9 @@ export default function ShopProfileEditor() {
   const [bio, setBio] = useState("");
   const [available, setAvailable] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
+  const [city, setCity] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -50,6 +58,7 @@ export default function ShopProfileEditor() {
       if (data) {
         setShopId(data.id); setName(data.shop_name); setCategory(data.category ?? ""); setWebsite(data.website_url ?? "");
         setLogo(data.logo_url); setBanner(data.banner_url); setBio(data.bio ?? ""); setAvailable(data.available_for_sponsorship);
+        setCity(data.city ?? ""); setContactEmail(data.contact_email ?? ""); setContactPhone(data.contact_phone ?? "");
         setProducts(Array.isArray(data.featured_products) ? (data.featured_products as Product[]) : []);
       }
       setLoading(false);
@@ -71,13 +80,15 @@ export default function ShopProfileEditor() {
   };
 
   const save = async () => {
-    const parsed = shopSchema.safeParse({ shop_name: name, website_url: website, bio, products });
+    const parsed = shopSchema.safeParse({ shop_name: name, website_url: website, bio, products, city, contact_email: contactEmail, contact_phone: contactPhone });
     if (!parsed.success) { toast.error(parsed.error.errors[0].message); return; }
-    if (available && !logo) { toast.error("Add a logo before switching on sponsorship — hosts show it on their event page"); return; }
+    const missing = missingSponsorFields({ shop_name: name, logo_url: logo, category, city });
+    if (available && missing.length) { toast.error(`Add your ${missing.join(", ")} before switching on sponsorship`); return; }
     setSaving(true);
     const row = {
       owner_user_id: user!.id, shop_name: name.trim(), category: category || null, website_url: website.trim() || null,
       logo_url: logo, banner_url: banner, bio: bio.trim() || null, featured_products: products, available_for_sponsorship: available,
+      city: normaliseCity(city) || null, contact_email: contactEmail.trim() || null, contact_phone: contactPhone.trim() || null,
     };
     const res = shopId
       ? await supabase.from("shop_profiles").update(row).eq("id", shopId).select("id").maybeSingle()
@@ -119,12 +130,19 @@ export default function ShopProfileEditor() {
                   <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>
               </div>
               <div className="space-y-1.5"><Label>Website</Label><Input type="url" inputMode="url" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://" /></div>
+              <div className="space-y-1.5"><Label htmlFor="shop-city">City</Label>
+                <Input id="shop-city" list="shop-city-options" value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} placeholder="Cape Town" />
+                <datalist id="shop-city-options">{SA_CITIES.map((c) => <option key={c} value={c} />)}</datalist>
+              </div>
+              <div className="space-y-1.5"><Label htmlFor="shop-email">Contact email</Label><Input id="shop-email" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="hello@yourshop.co.za" /></div>
+              <div className="space-y-1.5"><Label htmlFor="shop-phone">Contact phone</Label><Input id="shop-phone" type="tel" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="+27 21 000 0000" /></div>
             </section>
 
             <section className="flex items-start justify-between gap-4 rounded-lg border border-accent/40 bg-accent/5 p-4">
               <div>
                 <p className="font-heading uppercase tracking-wide text-sm">Available for sponsorship</p>
-                <p className="text-xs text-muted-foreground mt-1">Hosts can find you when they set up a competition and put your logo on their event page.</p>
+                <p className="text-xs text-muted-foreground mt-1">Hosts can find you in the sponsor directory and send you requests. You approve each one before your logo appears.</p>
+                {(() => { const m = missingSponsorFields({ shop_name: name, logo_url: logo, category, city }); return m.length ? <p className="text-xs text-destructive mt-1">Still needed: {m.join(", ")}</p> : null; })()}
               </div>
               <Switch checked={available} onCheckedChange={setAvailable} aria-label="Available for sponsorship" />
             </section>
@@ -148,6 +166,7 @@ export default function ShopProfileEditor() {
                         <Input className="h-8 text-sm w-24" placeholder="Price" value={p.price} onChange={(e) => setProduct(i, { price: e.target.value })} />
                         <Input className="h-8 text-sm" placeholder="Link" value={p.url} onChange={(e) => setProduct(i, { url: e.target.value })} />
                       </div>
+                      <Input className="h-8 text-sm" placeholder="Short description" maxLength={160} value={p.description ?? ""} onChange={(e) => setProduct(i, { description: e.target.value })} />
                     </div>
                     <button type="button" aria-label="Remove product" className="text-muted-foreground hover:text-destructive self-start" onClick={() => setProducts((x) => x.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></button>
                   </div>
@@ -159,6 +178,9 @@ export default function ShopProfileEditor() {
               <div className="flex justify-between"><Label>About the shop</Label><span className="text-xs text-muted-foreground">{bio.length}/600</span></div>
               <Textarea value={bio} onChange={(e) => setBio(e.target.value.slice(0, 600))} className="min-h-[110px]" placeholder="Who you are, what you make, why athletes like you." />
             </section>
+
+            {shopId && <ShopSponsorshipInbox shopId={shopId} />}
+            {shopId && <ShopPromotionsPanel shopId={shopId} products={products} />}
 
             <div className="sticky bottom-16 md:bottom-0 bg-background/95 py-3 border-t border-border flex justify-end">
               <Button onClick={save} disabled={saving || !!uploading} className="min-h-[44px] px-8">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save shop"}</Button>

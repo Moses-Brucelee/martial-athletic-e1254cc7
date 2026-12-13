@@ -981,6 +981,61 @@ export type Database = {
           },
         ]
       }
+      competition_sponsorship_requests: {
+        Row: {
+          competition_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          message: string | null
+          requested_by: string
+          shop_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          competition_id: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          message?: string | null
+          requested_by: string
+          shop_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          competition_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          message?: string | null
+          requested_by?: string
+          shop_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competition_sponsorship_requests_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "competition_sponsorship_requests_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shop_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       competition_teams: {
         Row: {
           captain_user_id: string | null
@@ -2604,6 +2659,54 @@ export type Database = {
           },
         ]
       }
+      promotional_placements: {
+        Row: {
+          created_at: string
+          ends_at: string | null
+          entitlement_ref: string | null
+          id: string
+          placement_type: string
+          product_index: number
+          shop_id: string
+          starts_at: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_at?: string | null
+          entitlement_ref?: string | null
+          id?: string
+          placement_type?: string
+          product_index: number
+          shop_id: string
+          starts_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string | null
+          entitlement_ref?: string | null
+          id?: string
+          placement_type?: string
+          product_index?: number
+          shop_id?: string
+          starts_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promotional_placements_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shop_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       provider_health_status: {
         Row: {
           billing_provider: string
@@ -2849,6 +2952,9 @@ export type Database = {
           banner_url: string | null
           bio: string | null
           category: string | null
+          city: string | null
+          contact_email: string | null
+          contact_phone: string | null
           created_at: string
           featured_products: NonNullable<Json>
           id: string
@@ -2864,6 +2970,9 @@ export type Database = {
           banner_url?: string | null
           bio?: string | null
           category?: string | null
+          city?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
           created_at?: string
           featured_products?: NonNullable<Json>
           id?: string
@@ -2878,6 +2987,9 @@ export type Database = {
           banner_url?: string | null
           bio?: string | null
           category?: string | null
+          city?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
           created_at?: string
           featured_products?: NonNullable<Json>
           id?: string
@@ -3581,6 +3693,10 @@ export type Database = {
       }
       is_session_visible: {
         Args: { p_session_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      is_shop_sponsor_eligible: {
+        Args: { p_shop_id: string }
         Returns: boolean
       }
       is_super_user: { Args: { p_user_id: string }; Returns: boolean }

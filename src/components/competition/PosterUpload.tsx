@@ -11,7 +11,6 @@ import { resizeImage } from "@/lib/imageResize";
 import { removeBackground } from "@/lib/removeBackground";
 import {
   listSponsors,
-  uploadSponsor,
   removeSponsor,
   setSponsorWebsiteUrl,
   setOfficialPosterFromUrl,
@@ -21,7 +20,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Link as LinkIcon } from "lucide-react";
 import { useTier } from "@/hooks/useTier";
-import { ShopSponsorPicker } from "@/components/shop/ShopSponsorPicker";
+import { ShopSponsorPicker, SponsorshipRequestList } from "@/components/shop/ShopSponsorPicker";
+import { cancelSponsorship } from "@/lib/sponsorship";
 
 const STYLES = [
   { value: "bold", label: "Bold" },
@@ -42,7 +42,6 @@ export function PosterUpload({ competitionId, currentPosterUrl, onPosterUpdated 
 
   const [uploading, setUploading] = useState(false);
   const [sponsors, setSponsors] = useState<SponsorAsset[]>([]);
-  const [sponsorBusy, setSponsorBusy] = useState(false);
   const [style, setStyle] = useState("bold");
   const [generating, setGenerating] = useState(false);
   const [aiPreviewUrl, setAiPreviewUrl] = useState<string | null>(null);
@@ -140,34 +139,14 @@ export function PosterUpload({ competitionId, currentPosterUrl, onPosterUpdated 
     }
   };
 
-  const handleSponsorUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    if (sponsors.length >= MAX_SPONSORS) {
-      toast.error(`Max ${MAX_SPONSORS} sponsors`);
-      return;
-    }
-    const validationError = validateImageType(file);
-    if (validationError) { toast.error(validationError); return; }
-    setSponsorBusy(true);
-    try {
-      // Background removal temporarily disabled — upload sponsor logo as-is.
-      const resized = await resizeImage(file, { maxDim: 800, preferPng: true });
-      const baseName = (file.name.replace(/\.[^.]+$/, "") || "sponsor") + ".png";
-      const asset = await uploadSponsor(competitionId, resized, baseName);
-      setSponsors((s) => [...s, asset]);
-      toast.success("Sponsor added");
-    } catch (err: any) {
-      toast.error(err.message || "Sponsor upload failed");
-    } finally {
-      setSponsorBusy(false);
-    }
-  };
-
   const handleSponsorRemove = async (path: string) => {
     try {
-      await removeSponsor(competitionId, path);
+      const target = sponsors.find((x) => x.path === path);
+      if (target?.shopId && (await cancelSponsorship(competitionId, target.shopId))) {
+        // Cancelling the approved request also removes the sponsor listing.
+      } else {
+        await removeSponsor(competitionId, path);
+      }
       setSponsors((s) => s.filter((x) => x.path !== path));
     } catch (err: any) {
       toast.error(err.message || "Remove failed");
@@ -297,7 +276,7 @@ export function PosterUpload({ competitionId, currentPosterUrl, onPosterUpdated 
               {!aiUnlocked && <Lock className="h-3.5 w-3.5 text-muted-foreground" />}
             </h3>
             <p className="text-xs text-muted-foreground">
-              Upload PNG/JPG logos — transparent PNGs work best. {sponsors.length}/{MAX_SPONSORS}
+              Sponsors come from Martial Athletic shop profiles and appear once the shop approves. {sponsors.length}/{MAX_SPONSORS}
             </p>
           </div>
         </div>
@@ -346,25 +325,13 @@ export function PosterUpload({ competitionId, currentPosterUrl, onPosterUpdated 
                 </button>
               </div>
             ))}
+            <SponsorshipRequestList competitionId={competitionId} refreshKey={sponsors.length} onChanged={() => listSponsors(competitionId).then(setSponsors).catch(() => {})} />
             {sponsors.length < MAX_SPONSORS && (
               <ShopSponsorPicker
                 competitionId={competitionId}
                 linkedShopIds={sponsors.map((x) => x.shopId).filter(Boolean) as string[]}
                 onLinked={() => listSponsors(competitionId).then(setSponsors).catch(() => {})}
               />
-            )}
-            {sponsors.length < MAX_SPONSORS && (
-              <label className="cursor-pointer flex items-center justify-center gap-2 h-12 rounded-lg border-2 border-dashed border-border hover:border-primary/40 hover:bg-muted/40 transition text-muted-foreground text-xs">
-                {sponsorBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <>
-                    <Plus className="h-4 w-4" />
-                    <span>Add sponsor logo</span>
-                  </>
-                )}
-                <input type="file" accept="image/*" className="hidden" onChange={handleSponsorUpload} disabled={sponsorBusy} />
-              </label>
             )}
           </div>
         )}
