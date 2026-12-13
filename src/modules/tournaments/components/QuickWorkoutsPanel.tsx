@@ -17,6 +17,8 @@ import { WorkoutVideo } from "@/components/competition/WorkoutVideo";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { WorkoutTieBreakerFields } from "./WorkoutTieBreakerFields";
+import { DEFAULT_WORKOUT_TIE_BREAKER, workoutTieBreakerFields, type WorkoutTieBreaker } from "../workoutTieBreaker";
 
 interface QuickWorkoutsPanelProps {
   competitionId: string;
@@ -134,6 +136,7 @@ interface DraftTile {
   videoUrl: string;
   scoringType: ScoringTypeValue;
   timeCap: string;
+  tieBreaker: WorkoutTieBreaker;
   saving: boolean;
 }
 
@@ -145,6 +148,7 @@ function newDraftTile(): DraftTile {
     videoUrl: "",
     scoringType: "time",
     timeCap: "",
+    tieBreaker: DEFAULT_WORKOUT_TIE_BREAKER,
     saving: false,
   };
 }
@@ -222,6 +226,7 @@ export function QuickWorkoutsPanel({ competitionId, isOwner, scoringMode = "poin
         workout_type: scoringType === "reps" ? "amrap" : scoringType === "time" ? "for_time" : "custom",
         time_cap_seconds: draft.timeCap ? parseInt(draft.timeCap) * 60 : null,
         visibility: "hidden",
+        ...workoutTieBreakerFields(draft.tieBreaker),
       });
       if (error) throw error;
       qc.invalidateQueries({ queryKey: ["workouts", competitionId] });
@@ -243,7 +248,7 @@ export function QuickWorkoutsPanel({ competitionId, isOwner, scoringMode = "poin
         description: editDesc.trim() || null,
         video_url: editVideo.trim() || null,
         time_cap_seconds: editTimeCap ? parseInt(editTimeCap) * 60 : null,
-        tie_breaker_type: editTieBreaker,
+        ...workoutTieBreakerFields(editTieBreaker),
       };
       const effectiveScoring = isAutoMode ? editScoring : "points";
       if (effectiveScoring === "time") {
@@ -760,6 +765,8 @@ export function QuickWorkoutsPanel({ competitionId, isOwner, scoringMode = "poin
                       </div>
                     )}
 
+                    <WorkoutTieBreakerFields value={draft.tieBreaker} onChange={(tieBreaker) => updateDraft(draft.localId, { tieBreaker })} disabled={draft.saving} />
+
                     <div className="flex items-center gap-2 pt-1">
                       <Button
                         size="sm"
@@ -942,21 +949,7 @@ export function QuickWorkoutsPanel({ competitionId, isOwner, scoringMode = "poin
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wider text-muted-foreground">Tie breaker</Label>
-                <Select value={editTieBreaker} onValueChange={(v) => setEditTieBreaker(v as "none" | "time")}>
-                  <SelectTrigger className="h-11 bg-background"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">None</SelectItem>
-                    <SelectItem value="time">Time — quickest tie breaker time wins</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-[11px] text-muted-foreground">
-                  Only used when two teams record the same primary score.
-                </p>
-              </div>
-            </div>
+            <WorkoutTieBreakerFields value={editTieBreaker} onChange={setEditTieBreaker} disabled={saving} />
 
             {(isAutoMode ? editScoring : "points") === "time" && (
               <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-3">

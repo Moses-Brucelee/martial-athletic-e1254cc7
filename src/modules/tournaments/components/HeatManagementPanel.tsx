@@ -623,70 +623,6 @@ export function HeatManagementPanel({ competitionId, canAdmin }: HeatManagementP
 
                     {isExpanded && (
                       <div className="border-t border-border p-4 space-y-4">
-                        {/* Heat judges */}
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <Gavel className="h-4 w-4 text-primary" />
-                            <span className="text-xs font-bold text-foreground uppercase">Judges on this heat</span>
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {(heatJudgesByHeat.get(heat.id) ?? []).length === 0 && (
-                              <span className="text-xs text-muted-foreground italic">No judges assigned</span>
-                            )}
-                            {(heatJudgesByHeat.get(heat.id) ?? []).map((hj) => {
-                              const j = judges.find((x) => x.id === hj.judge_id);
-                              return (
-                                <Badge key={hj.id} variant="outline" className="text-[11px] gap-1 pr-1">
-                                  {hj.lane_number ? (
-                                    <span className="font-black text-primary">L{hj.lane_number}</span>
-                                  ) : null}
-                                  {j ? judgeLabel(j) : hj.display_name || "Judge"}
-                                  {canAdmin && (
-                                    <button
-                                      onClick={() => handleUnassignJudge(hj.id)}
-                                      className="rounded-full hover:bg-destructive/20 text-muted-foreground hover:text-destructive"
-                                      aria-label="Remove judge"
-                                    >
-                                      <X className="h-3 w-3" />
-                                    </button>
-                                  )}
-                                </Badge>
-                              );
-                            })}
-                          </div>
-                          {canAdmin && (() => {
-                            const assignedIds = new Set((heatJudgesByHeat.get(heat.id) ?? []).map((x) => x.judge_id));
-                            const available = judges.filter((j) => !assignedIds.has(j.id));
-                            return (
-                              <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-                                <Select value="" onValueChange={(v) => handleAssignJudge(heat.id, v)}>
-                                  <SelectTrigger className="h-8 text-xs bg-background w-full sm:w-56">
-                                    <SelectValue placeholder="Assign existing judge…" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {available.length === 0 ? (
-                                      <SelectItem value="_none" disabled>No judges available</SelectItem>
-                                    ) : (
-                                      available.map((j) => (
-                                        <SelectItem key={j.id} value={j.id}>
-                                          {judgeLabel(j)}
-                                          {!j.user_id && <span className="ml-1 text-[9px] text-muted-foreground uppercase">guest</span>}
-                                        </SelectItem>
-                                      ))
-                                    )}
-                                  </SelectContent>
-                                </Select>
-                                <JudgeSearchInput
-                                  competitionId={competitionId}
-                                  disabled={savingJudgeFor === heat.id}
-                                  assignedUserIds={assignedUserIdsFor(heat.id)}
-                                  assignedNames={assignedNamesFor(heat.id)}
-                                  onSelect={(sel) => handleAddJudgeFromSearch(heat.id, sel)}
-                                />
-                              </div>
-                            );
-                          })()}
-                        </div>
 
                         {canAdmin && (
                           <div className="space-y-1.5">
@@ -788,6 +724,17 @@ export function HeatManagementPanel({ competitionId, canAdmin }: HeatManagementP
                             );
                           }}
                         />
+                        {((heatJudgesByHeat.get(heat.id) ?? []).some((judge) => !judge.lane_number) || canAdmin) && <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                          <Label className="text-xs text-muted-foreground">Heat judge</Label>
+                          {(heatJudgesByHeat.get(heat.id) ?? []).filter((hj) => !hj.lane_number).map((hj) => {
+                            const judge = judges.find((j) => j.id === hj.judge_id);
+                            return <Badge key={hj.id} variant="outline" className="gap-1">
+                              {judge ? judgeLabel(judge) : hj.display_name || "Judge"}
+                              {canAdmin && <Button variant="ghost" size="icon" className="h-6 w-6" aria-label="Remove heat judge" onClick={() => handleUnassignJudge(hj.id)}><X className="h-3 w-3" /></Button>}
+                            </Badge>;
+                          })}
+                          {canAdmin && <JudgeSearchInput competitionId={competitionId} disabled={savingJudgeFor === heat.id} assignedUserIds={assignedUserIdsFor(heat.id)} assignedNames={assignedNamesFor(heat.id)} onSelect={(sel) => handleAddJudgeFromSearch(heat.id, sel)} />}
+                        </div>}
                       </div>
                     )}
                   </div>

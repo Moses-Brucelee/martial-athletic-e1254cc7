@@ -75,6 +75,7 @@ function JudgesPanelLazy({ competitionId, canAdmin }: { competitionId: string; c
 
 const OWNER_WORKFLOW: { value: CompetitionWorkflowSection; label: string }[] = [
   { value: "overview", label: "Overview" },
+  { value: "progress", label: "Competition Progress" },
   { value: "workouts", label: "Workouts" },
   { value: "people", label: "People" },
   { value: "heats", label: "Heats" },
@@ -137,6 +138,7 @@ export default function CompetitionDashboard() {
   const recommendation = getCompetitionWorkflowRecommendation({
     status: derivedStatus,
     workoutCount: workouts.length,
+    divisionCount: divisions.length,
     eligibleEntrantCount,
     heatCount: heats.length,
     completedScoreCount,
@@ -145,7 +147,7 @@ export default function CompetitionDashboard() {
 
   useEffect(() => {
     if (activeOwnerTab || workflowLoading) return;
-    const aliases: Record<string, CompetitionWorkflowSection> = { command: "overview", setup: "overview", scores: "scoring" };
+    const aliases: Record<string, CompetitionWorkflowSection> = { command: "progress", setup: "overview", scores: "scoring" };
     const requested = tabFromUrl ? aliases[tabFromUrl] ?? tabFromUrl : null;
     const validRequested = OWNER_WORKFLOW.some((item) => item.value === requested) ? requested as CompetitionWorkflowSection : null;
     setActiveOwnerTab(validRequested ?? recommendation.section);
@@ -227,7 +229,7 @@ export default function CompetitionDashboard() {
     <Tabs value={activeOwnerTab ?? recommendation.section} onValueChange={(value) => setActiveOwnerTab(value as CompetitionWorkflowSection)} className="w-full">
       <div className="relative mb-6">
         <div ref={ownerNavRef} className="overflow-x-auto scrollbar-hide -mx-4 px-4">
-          <TabsList className="inline-grid min-w-max w-full grid-cols-6 gap-1 h-auto p-1.5">
+          <TabsList className="inline-grid min-w-max w-full grid-cols-7 gap-1 h-auto p-1.5">
             {OWNER_WORKFLOW.map((item) => (
               <TabsTrigger
                 key={item.value}
@@ -247,14 +249,13 @@ export default function CompetitionDashboard() {
 
       <TabsContent value="overview">
         <div className="space-y-6">
-          <CommandCenter competitionId={id!} />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {competition && (
             <div className="lg:col-span-2">
               <CompetitionEditPanel competition={competition} canEdit={effectiveCanAdmin} />
             </div>
           )}
-          <DivisionsPanel competitionId={id!} canAdmin={effectiveCanAdmin} />
+          <div className="lg:col-span-2"><DivisionsPanel competitionId={id!} canAdmin={effectiveCanAdmin} /></div>
           {canAdmin && competition && (
             <div className="lg:col-span-2">
               <CompetitionSettingsPanel
@@ -262,11 +263,12 @@ export default function CompetitionDashboard() {
                 competitionName={competition.name}
                 canAdmin={effectiveCanAdmin}
                 canDelete={isOwner || isSuperUser}
+                section="scoring"
               />
             </div>
           )}
           {competition && (
-            <div className="bg-card border border-border rounded-xl p-6">
+            <div className="lg:col-span-2 bg-card border border-border rounded-xl p-6">
               <h3 className="text-lg font-bold text-foreground uppercase mb-4">Poster</h3>
               <PosterUpload
                 competitionId={id!}
@@ -275,9 +277,14 @@ export default function CompetitionDashboard() {
               />
             </div>
           )}
+          {competition && (isOwner || isSuperUser) && <div className="lg:col-span-2">
+            <CompetitionSettingsPanel competitionId={competition.id} competitionName={competition.name} canAdmin={effectiveCanAdmin} canDelete={isOwner || isSuperUser} section="danger" />
+          </div>}
         </div>
         </div>
       </TabsContent>
+
+      <TabsContent value="progress"><CommandCenter competitionId={id!} /></TabsContent>
 
       <TabsContent value="workouts">
         {isQuickMode

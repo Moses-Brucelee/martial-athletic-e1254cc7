@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from "react";
-import { useHeatAssignments, useAssignTeamToHeat, useAssignAthleteToHeat } from "@/modules/tournaments/hooks-engine";
+import { useHeatAssignments, useAssignTeamToHeat, useAssignAthleteToHeat, useAllHeatAssignments, useHeats } from "@/modules/tournaments/hooks-engine";
 import { removeHeatAssignment } from "@/modules/tournaments/api-engine";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +17,7 @@ import { UserPlus, X, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRegistrations } from "@/modules/athletes/hooks";
+import { assignedParticipants } from "../heatAvailability";
 import type { Team } from "@/domain/competition";
 
 /** Pure helper: a solo competitor unit is a team row holding at most one athlete whose name matches the team. */
@@ -36,7 +37,8 @@ export function groupTeamsByDivision(teams: Team[]): DivisionGroup[] {
   for (const t of teams) {
     const key = t.division?.trim() || "__unassigned__";
     if (!map.has(key)) map.set(key, []);
-    map.get(key)!.push(t);
+    const group = map.get(key);
+    if (group) group.push(t);
   }
 
   const groups: DivisionGroup[] = [];
@@ -71,6 +73,8 @@ interface HeatLaneAssignerProps {
 export function HeatLaneAssigner({ heatId, competitionId, laneCount, teams, canAdmin, excludeTeamIds, renderLaneJudge }: HeatLaneAssignerProps) {
   const { data: assignments = [], isLoading } = useHeatAssignments(heatId);
   const { data: registrations = [] } = useRegistrations(competitionId);
+  const { data: allAssignments = [], isLoading: assignmentsLoading } = useAllHeatAssignments(competitionId);
+  const { data: heats = [], isLoading: heatsLoading } = useHeats(competitionId);
   const assignMutation = useAssignTeamToHeat();
   const assignAthleteMutation = useAssignAthleteToHeat();
   const qc = useQueryClient();
@@ -95,13 +99,14 @@ export function HeatLaneAssigner({ heatId, competitionId, laneCount, teams, canA
     return slots;
   }, [assignments, laneCount, teams, regById]);
 
-  const assignedTeamIds = new Set(assignments.map((a) => a.team_id).filter(Boolean) as string[]);
-  const assignedAthleteIds = new Set(
-    assignments.map((a) => (a as any).athlete_registration_id).filter(Boolean) as string[],
+  const { teamIds: assignedTeamIds, athleteIds: assignedAthleteIds } = assignedParticipants(
+    heatId, heats, [...allAssignments.filter((a) => a.heat_id !== heatId), ...assignments], registrations,
   );
   const availableTeams = teams.filter(
     (t) => !assignedTeamIds.has(t.id) && !(excludeTeamIds?.has(t.id))
   );
+
+  const unavailableTeams = teams.filter((team) => assignedTeamIds.has(team.id) || excludeTeamIds?.has(team.id));
 
   const groupedTeams = useMemo(() => groupTeamsByDivision(availableTeams), [availableTeams]);
 
@@ -124,6 +129,8 @@ export function HeatLaneAssigner({ heatId, competitionId, laneCount, teams, canA
   const fillPct = laneCount > 0 ? Math.round((filledCount / laneCount) * 100) : 0;
 
   const handleAssign = async (lane: number, value: string) => {
+    if (assignMutation.isPending || assignAthleteMutation.isPending || assignments.some((a) => a.lane_number === lane)) return;
+    if (value.startsWith("ath::") ? assignedAthleteIds.has(value.slice(5)) : assignedTeamIds.has(value.replace(/^team::/, "")) || excludeTeamIds?.has(value.replace(/^team::/, ""))) return;
     try {
       if (value.startsWith("ath::")) {
         await assignAthleteMutation.mutateAsync({
@@ -143,13 +150,16 @@ export function HeatLaneAssigner({ heatId, competitionId, laneCount, teams, canA
   const handleRemove = async (assignmentId: string) => {
     try {
       await removeHeatAssignment(assignmentId);
-      qc.invalidateQueries({ queryKey: ["heat-assignments", heatId] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["heat-assignments", heatId] }),
+        qc.invalidateQueries({ queryKey: ["all-heat-assignments", competitionId] }),
+      ]);
     } catch (err) {
       toast.error((err as Error).message);
     }
   };
 
-  if (isLoading) return <p className="text-xs text-muted-foreground">Loading lanes…</p>;
+  if (isLoading || assignmentsLoading || heatsLoading) return <p className="text-xs text-muted-foreground">Loading lanes…</p>;
 
   return (
     <div className="space-y-3">
@@ -216,7 +226,7 @@ export function HeatLaneAssigner({ heatId, competitionId, laneCount, teams, canA
                 </div>
               ) : canAdmin ? (
                 <div className="flex-1 min-w-0">
-                <Select onValueChange={(value) => handleAssign(lane, value)}>
+                <Select disabled={assignMutation.isPending || assignAthleteMutation.isPending} onValueChange={(value) => handleAssign(lane, value)}>
                   <SelectTrigger className="h-7 text-xs bg-background border-dashed w-full">
                     <span className="text-muted-foreground">Assign team or athlete…</span>
                   </SelectTrigger>
@@ -260,6 +270,12 @@ export function HeatLaneAssigner({ heatId, competitionId, laneCount, teams, canA
                         ))}
                       </>
                     )}
+                    {(unavailableTeams.length > 0 || approvedRegs.some((r) => !r.team_id && assignedAthleteIds.has(r.id))) && <SelectGroup>
+                      <SelectSeparator />
+                      <SelectLabel>Already assigned</SelectLabel>
+                      {unavailableTeams.map((team) => <SelectItem key={team.id} value={`unavailable::${team.id}`} disabled>{team.team_name} · Assigned</SelectItem>)}
+                      {approvedRegs.filter((r) => !r.team_id && assignedAthleteIds.has(r.id)).map((r) => <SelectItem key={r.id} value={`unavailable-ath::${r.id}`} disabled>{r.athlete_name} · Assigned</SelectItem>)}
+                    </SelectGroup>}
                   </SelectContent>
                 </Select>
                 {renderLaneJudge?.(lane)}

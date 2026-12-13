@@ -22,6 +22,7 @@ interface CompetitionSettingsPanelProps {
   canAdmin: boolean;
   /** Only the creator or a super user may delete the competition. */
   canDelete: boolean;
+  section?: "scoring" | "danger" | "all";
 }
 
 const SCORING_MODELS = [
@@ -56,6 +57,7 @@ export function CompetitionSettingsPanel({
   competitionName,
   canAdmin,
   canDelete,
+  section = "all",
 }: CompetitionSettingsPanelProps) {
   const navigate = useNavigate();
   const { data: settings } = useCompetitionSettings(competitionId);
@@ -89,7 +91,7 @@ export function CompetitionSettingsPanel({
 
   return (
     <div className="space-y-5">
-      <div className="bg-card border border-border rounded-xl p-5">
+      {section !== "danger" && <div className="bg-card border border-border rounded-xl p-5">
         <div className="flex items-center gap-2 mb-4">
           <Trophy className="h-4 w-4 text-primary" />
           <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">
@@ -144,9 +146,9 @@ export function CompetitionSettingsPanel({
             </p>
           </div>
         </div>
-      </div>
+      </div>}
 
-      {canDelete && (
+      {canDelete && section !== "scoring" && (
         <div className="bg-card border border-destructive/30 rounded-xl p-5">
           <div className="flex items-center gap-2 mb-2">
             <AlertTriangle className="h-4 w-4 text-destructive" />

@@ -1,6 +1,7 @@
 import type { CompetitionStatus } from "@/modules/tournaments/stateMachine";
 
 export type CompetitionWorkflowSection =
+  | "progress"
   | "overview"
   | "workouts"
   | "people"
@@ -11,6 +12,7 @@ export type CompetitionWorkflowSection =
 export interface CompetitionWorkflowContext {
   status: CompetitionStatus;
   workoutCount: number;
+  divisionCount?: number;
   eligibleEntrantCount: number;
   heatCount: number;
   completedScoreCount: number;
@@ -44,6 +46,10 @@ export function getCompetitionWorkflowRecommendation(
     return heatCount === 0
       ? { section: "heats", label: "Next: Configure Heats", actionLabel: "Manage Heats", action: "navigate" }
       : { section: "overview", label: "Competition Published", actionLabel: "View Overview", action: "navigate" };
+  }
+
+  if (context.divisionCount === 0) {
+    return { section: "overview", label: "Next: Configure Divisions", actionLabel: "Configure Divisions", action: "navigate" };
   }
 
   if (workoutCount === 0) {
