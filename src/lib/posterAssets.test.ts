@@ -6,7 +6,9 @@ vi.mock("@/integrations/supabase/client", () => {
     data: { publicUrl: `https://cdn.test/${path}` },
   }));
   const inMock = vi.fn(() => Promise.resolve({ data: [] }));
-  const selectMock = vi.fn(() => ({ in: inMock }));
+  const notMock = vi.fn(() => Promise.resolve({ data: [], error: null }));
+  const eqMock = vi.fn(() => ({ not: notMock }));
+  const selectMock = vi.fn(() => ({ in: inMock, eq: eqMock }));
   const fromMock = vi.fn(() => ({ list: listMock, getPublicUrl: getPublicUrlMock }));
   const tableMock = vi.fn(() => ({ select: selectMock }));
   return {
